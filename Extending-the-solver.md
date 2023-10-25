@@ -6,7 +6,6 @@ Let's start at the beginning
 """Function to return a new Solver controller."""
 def create(filename):
         return Solver(filename)
-
 ```
 
 Nothing crazy happening here, a function takes in a filename and returns a Solver object built from that file. 
@@ -36,6 +35,9 @@ class Solver:
 The `import_model` function is used inside the `Solver` constructor function. Also in the `Solver` constructor function and options_parser attribute is created using the `Options_parser` class constructor. The `Options_parser` class extends the `ArgumentParser` class which acts as the main entry point for command-line parsing in our program.
 
 
+***
+
+
 # `options_parser.py`
 
 We create an argument parser using `_create_arg_parser` which is aware of all the possible arguments our program may be called with. It's then supplied with the array of arguments taken straight from the command line and converts those into usable `args` namespace/object that is used to further specify options and restrictions on our model.
@@ -55,6 +57,9 @@ We create an argument parser using `_create_arg_parser` which is aware of all th
 ```
 
 This means that as long as the arguments are supplied from the client as a sequence of strings, they can be used with the existing parser to create the `args` namespace, which can then in turn create the appropriate `instance_options` object to be used in our new model creation function.
+
+
+***
 
 
 # `fileIO.py`

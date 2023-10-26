@@ -246,10 +246,12 @@ model.proj_lecturers = project_lecturers
 _set_lecturers(model, project_lecturers)
 ```
 
+## `_import_from_obj`
+
 And so here is our completed function:
 
 ```Python
-def _import_from_json(data):
+def _import_from_obj(data):
     model = Model()
     project_lecturers = []
 

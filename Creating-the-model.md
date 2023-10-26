@@ -115,19 +115,20 @@ def _import_from_file(filename, instance_options):
 
 Let's break it down into more manageable segments.
 
-```Python
-    model = Model()
-    project_lecturers = []
-    lecturer_student_ranks = {}
-```
 
-Here we initialise some empty data objects that we'll use later. I'll do the same in my new function.
+```Python
+model = Model()
+project_lecturers = []
+lecturer_student_ranks = {}
+```
+Here we initialise some empty data objects that we'll use later. I'll do the same in my new function, but omit the `lecturer_student_ranks` dict.
+
 
 ```Python
 with open(filename) as f:
 ```
-
 This just opens the file, so we can safely ignore this part.
+
 
 ```Python
 for index, line in enumerate(f):
@@ -159,13 +160,122 @@ model.num_lecturers = len(data.lecturer)
 ```
 
 
-Now on to the next section
+Now on to the next section.
 
 ```Python
-# student preference lists
 elif index < model.num_students + 1:
-    st_prefs = line_split[1:]
-    st_num = index
-    pairs_row = _create_pairs_row(model, st_prefs, st_num)
-    model.pairs.append(pairs_row)
+```
+
+This just checks that the line currently being read holds data about students. It isn't something we'll need.
+
+
+```Python
+st_prefs = line_split[1:]
+st_num = index
+pairs_row = _create_pairs_row(model, st_prefs, st_num)
+model.pairs.append(pairs_row)
+```
+
+This splits the line into the student index and the student preferences and creates a `pair_row` which it appends to the `pairs` attribute of the model.
+
+The same result can be achieved with the code below:
+
+```Python
+for idx, preferences in enumerate(data.students):  
+  pairs_row = _create_pairs_row(model, preferences, idx+1)
+  model.pairs.append(pairs_row)
+```
+
+Similarly for the projects there is a check to see if the current line holds project data.
+
+```Python
+elif index < model.num_students + model.num_projects + 1:
+```
+
+And since in our case the number of agents is always 3 we're only concerned with this first block:
+
+```Python
+if instance_options[Instance_options.NUMAGENTS] == 3:
+    model.proj_lower_quotas.append(int(line_split[1]))
+    model.proj_upper_quotas.append(int(line_split[2]))
+    project_lecturers.append(int(line_split[3]))
+```
+
+Which I can rewrite as the code below:
+
+```Python
+for idx, project_info in enumerate(data.projects):
+    model.proj_lower_quotas.append(project_info[0])
+    model.proj_upper_quotas.append(project_info[1])
+    project_lecturers.append(project_info[2])
+```
+
+**Note to self:** I have a feeling a lot of this can be vectorised, but for now let's keep it simple
+
+Just as in the previous two cases, we have this check to see if the current line holds lecturer information which we can also omit.
+
+```Python
+elif (index < model.num_students + model.num_projects +
+    model.num_lecturers + 1 and
+    instance_options[Instance_options.NUMAGENTS] == 3):
+```
+
+Which leaves us with the final block we need to convert:
+
+```Python
+model.lec_lower_quotas.append(int(line_split[1]))
+model.lec_targets.append(int(line_split[2]))
+model.lec_upper_quotas.append(int(line_split[3]))
+rank = 1
+lec_num = index - (model.num_students + model.num_projects)
+```
+
+And here is the converted code:
+
+```Python
+for lecturer_info in data.lecturers:
+    model.lec_lower_quotas.append(lecturer_info[0])
+    model.lec_targets.append(lecturer_info[1])
+    model.lec_upper_quotas.append(lecturer_info[2])
+```
+
+The last thing we have to do before we can return the model is set the `proj_lecturers` attribute on the model. We can copy paste this code as is.
+
+```Python
+model.proj_lecturers = project_lecturers
+_set_lecturers(model, project_lecturers)
+```
+
+And so here is our completed function:
+
+```Python
+def _import_from_json(data):
+    model = Model()
+    project_lecturers = []
+
+    model.num_students = len(data.students)
+    model.num_projects = len(data.projects)
+    model.num_lecturers = len(data.lecturer)
+
+    # student preference lists
+    for idx, preferences in enumerate(data.students):
+        pairs_row = _create_pairs_row(model, preferences, idx+1)
+        model.pairs.append(pairs_row)
+
+    # projects information
+    for project_info in data.projects:
+        model.proj_lower_quotas.append(project_info[0])
+        model.proj_upper_quotas.append(project_info[1])
+        project_lecturers.append(project_info[2])  # lecturer id
+
+    # lecturer information
+    for lecturer_info in data.lecturers:
+        model.lec_lower_quotas.append(lecturer_info[0])
+        model.lec_targets.append(lecturer_info[1])
+        model.lec_upper_quotas.append(lecturer_info[2])
+
+    model.proj_lecturers = project_lecturers
+    _set_lecturers(model, project_lecturers)
+
+    return model
 ```
